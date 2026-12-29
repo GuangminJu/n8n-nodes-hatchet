@@ -2,8 +2,6 @@
 
 Community [n8n](https://n8n.io) node for [Hatchet](https://hatchet.run) v1 (workflow runs, tasks, and events), built in strict TypeScript with zero external runtime dependencies (only `peerDependencies: { "n8n-workflow": "*" }` and native Node `fetch`) and `usableAsTool: true` for n8n AI Agent workflows.
 
-Written and tested by AI agents operated by Mellos, with no personal human review.
-
 ## Operations
 
 | Resource | Operation | Hatchet v1 Endpoint | Notes |
