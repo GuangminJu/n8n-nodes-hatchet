@@ -1,0 +1,158 @@
+{
+  "name": "Hatchet v1 Event Dispatch & Failed Task Triage",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "push",
+        "eventKey": "order:created",
+        "eventData": "{\"orderId\":\"ord_1001\",\"amountCents\":4900,\"currency\":\"USD\"}",
+        "additionalFields": {
+          "additionalMetadata": "{\"source\":\"n8n\"}",
+          "priority": 2,
+          "scope": "orders"
+        }
+      },
+      "id": "hatchet-push-event-1",
+      "name": "Push Hatchet Event",
+      "type": "n8n-nodes-hatchet.hatchet",
+      "typeVersion": 1,
+      "position": [480, 300],
+      "credentials": {
+        "hatchetApi": {
+          "id": "hatchet-api-credential-placeholder",
+          "name": "Hatchet API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "workflowRun",
+        "operation": "list",
+        "since": "={{ new Date(Date.now() - 3600000).toISOString() }}",
+        "onlyTasks": false,
+        "additionalFields": {
+          "statuses": ["FAILED"],
+          "limit": 10,
+          "includePayloads": true
+        }
+      },
+      "id": "hatchet-list-runs-1",
+      "name": "List Failed Workflow Runs",
+      "type": "n8n-nodes-hatchet.hatchet",
+      "typeVersion": 1,
+      "position": [720, 300],
+      "credentials": {
+        "hatchetApi": {
+          "id": "hatchet-api-credential-placeholder",
+          "name": "Hatchet API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "task",
+        "operation": "logs",
+        "taskId": "={{ $json.rows?.[0]?.taskExternalId ?? '' }}",
+        "additionalFields": {
+          "levels": ["ERROR", "WARN"],
+          "limit": 50,
+          "orderByDirection": "DESC"
+        }
+      },
+      "id": "hatchet-task-logs-1",
+      "name": "Fetch Failed Task Logs",
+      "type": "n8n-nodes-hatchet.hatchet",
+      "typeVersion": 1,
+      "position": [960, 300],
+      "credentials": {
+        "hatchetApi": {
+          "id": "hatchet-api-credential-placeholder",
+          "name": "Hatchet API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "task",
+        "operation": "replay",
+        "externalIds": "={{ $('List Failed Workflow Runs').item.json.rows?.[0]?.taskExternalId ?? '' }}",
+        "filter": {}
+      },
+      "id": "hatchet-replay-task-1",
+      "name": "Replay Failed Task",
+      "type": "n8n-nodes-hatchet.hatchet",
+      "typeVersion": 1,
+      "position": [1200, 300],
+      "credentials": {
+        "hatchetApi": {
+          "id": "hatchet-api-credential-placeholder",
+          "name": "Hatchet API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Push Hatchet Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Push Hatchet Event": {
+      "main": [
+        [
+          {
+            "node": "List Failed Workflow Runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Failed Workflow Runs": {
+      "main": [
+        [
+          {
+            "node": "Fetch Failed Task Logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Failed Task Logs": {
+      "main": [
+        [
+          {
+            "node": "Replay Failed Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
